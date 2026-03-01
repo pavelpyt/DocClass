@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Admin — Policy Management{% endblock %}
+{% block content %}
+<h1 class="page-title">⚙ Policy Management</h1>
+
+<p style="color: var(--gray-600); margin-bottom: 24px;">
+  Configure classification rules, DLP detection patterns, sensitivity thresholds, and false-positive whitelists.
+  All changes are versioned and audited. The classification engine reloads automatically after every change.
+</p>
+
+<div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+  <a href="/admin/categories" class="card" style="text-decoration: none; border-top: 3px solid var(--blue); transition: box-shadow 0.2s;">
+    <div class="metric-value" style="font-size: 28px;">{{ categories|length }}</div>
+    <div class="metric-label">Document Categories</div>
+    <p style="font-size: 12px; color: var(--gray-600); margin-top: 8px;">Define document types, keywords (CZ/EN), and weights for classification.</p>
+  </a>
+  <a href="/admin/patterns" class="card" style="text-decoration: none; border-top: 3px solid var(--red); transition: box-shadow 0.2s;">
+    <div class="metric-value" style="font-size: 28px;">{{ patterns|length }}</div>
+    <div class="metric-label">DLP Detection Patterns</div>
+    <p style="font-size: 12px; color: var(--gray-600); margin-top: 8px;">Manage regex patterns for credentials, PII, and other sensitive data.</p>
+  </a>
+  <a href="/admin/thresholds" class="card" style="text-decoration: none; border-top: 3px solid var(--orange); transition: box-shadow 0.2s;">
+    <div class="metric-value" style="font-size: 28px;">{{ levels|length }}</div>
+    <div class="metric-label">Sensitivity Thresholds</div>
+    <p style="font-size: 12px; color: var(--gray-600); margin-top: 8px;">Set per-class confidence thresholds for HITL routing.</p>
+  </a>
+  <a href="/admin/whitelist" class="card" style="text-decoration: none; border-top: 3px solid var(--green); transition: box-shadow 0.2s;">
+    <div class="metric-value" style="font-size: 28px;">{{ whitelist|length }}</div>
+    <div class="metric-label">Whitelist Entries</div>
+    <p style="font-size: 12px; color: var(--gray-600); margin-top: 8px;">Known false-positive values excluded from credential detection.</p>
+  </a>
+</div>
+
+<div style="display: flex; gap: 12px; margin-bottom: 24px;">
+  <a href="/admin/changelog" class="btn btn-outline">📋 View Change History</a>
+  <a href="/admin/export" class="btn btn-outline">💾 Export Policy as JSON</a>
+</div>
+
+<!-- Recent Changes -->
+<div class="card">
+  <div class="card-title">Recent Policy Changes</div>
+  {% if changelog %}
+  <table>
+    <thead><tr><th>Time</th><th>Author</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for c in changelog %}
+    <tr>
+      <td style="font-size: 12px; color: var(--gray-600); white-space: nowrap;">{{ c.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td style="font-weight: 500;">{{ c.author }}</td>
+      <td><span class="badge {% if c.action == 'create' %}badge-classified{% elif c.action == 'delete' %}badge-strictly{% elif c.action == 'update' %}badge-internal{% else %}badge-pending{% endif %}">{{ c.action }}</span></td>
+      <td><code style="font-family: var(--mono); font-size: 12px;">{{ c.target }}</code></td>
+      <td style="font-size: 12px; color: var(--gray-600);">{{ c.detail[:80] }}{% if c.detail|length > 80 %}…{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color: var(--gray-400); text-align: center; padding: 24px;">No changes recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  # ── Main Application ──────────────────────────────────
+  app:
+    build: .
+    container_name: docclass-app
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./data:/app/data
+      - ./rules:/app/rules
+    environment:
+      - FLASK_ENV=development
+      - MONGO_URI=mongodb://mongo:27017/docclass
+      - REDIS_URL=redis://redis:6379/0
+      - CONFIDENCE_THRESHOLD=0.80
+      - TESSERACT_LANG=ces+eng
+    depends_on:
+      - mongo
+      - redis
+
+  # ── MongoDB (Audit Store + Job Metadata) ──────────────
+  mongo:
+    image: mongo:7
+    container_name: docclass-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # ── Redis (Job Queue) ─────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: docclass-redis
+    ports:
+      - "6379:6379"
+
+  # ── Worker (async document processing) ────────────────
+  worker:
+    build: .
+    container_name: docclass-worker
+    command: python -m app.worker
+    volumes:
+      - ./data:/app/data
+      - ./rules:/app/rules
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/docclass
+      - REDIS_URL=redis://redis:6379/0
+      - CONFIDENCE_THRESHOLD=0.80
+      - TESSERACT_LANG=ces+eng
+    depends_on:
+      - mongo
+      - redis
+
+volumes:
+  mongo_data:

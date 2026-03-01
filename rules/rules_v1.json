@@ -1,0 +1,350 @@
+{
+  "version": "2.0.1",
+  "updated": "2026-02-25",
+  "author": "Pavel",
+
+  "sensitivity_rules": {
+    "credentials": {
+      "description": "Detect passwords, API keys, SSH keys, tokens",
+      "patterns": [
+        {"id": "CRED-001", "name": "password_field",      "regex": "(?i)(password|heslo|passwd|pwd)\\s*[:=]\\s*\\S+", "severity": "critical"},
+        {"id": "CRED-002", "name": "api_key",             "regex": "(?i)(api[_-]?key|apikey|api[_-]?token)\\s*[:=]\\s*[A-Za-z0-9_\\-]{16,}", "severity": "critical"},
+        {"id": "CRED-003", "name": "ssh_private_key",     "regex": "-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----", "severity": "critical"},
+        {"id": "CRED-004", "name": "bearer_token",        "regex": "(?i)bearer\\s+[A-Za-z0-9_\\-\\.]{20,}", "severity": "high"},
+        {"id": "CRED-005", "name": "connection_string",   "regex": "(?i)(mongodb|postgres|mysql|redis)://[^\\s]+", "severity": "critical"},
+        {"id": "CRED-006", "name": "aws_key",             "regex": "AKIA[0-9A-Z]{16}", "severity": "critical"},
+        {"id": "CRED-007", "name": "gcp_service_account", "regex": "(?i)\"type\"\\s*:\\s*\"service_account\"", "severity": "critical"},
+        {"id": "CRED-008", "name": "jwt_token",           "regex": "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}", "severity": "high"}
+      ],
+      "whitelist": [
+        "example1", "changeme", "password123", "xxx", "****",
+        "heslo123", "<password>", "${PASSWORD}", "your_password_here",
+        "${DB_PASSWORD}", "your_api_key_here", "<api_key>", "test_token"
+      ]
+    },
+
+    "pii": {
+      "description": "Detect personally identifiable information (Czech + international)",
+      "patterns": [
+        {
+          "id": "PII-001",
+          "name": "czech_birth_number",
+          "regex": "\\b\\d{2}(?:(?:0[1-9]|1[0-2])|(?:2[1-9]|3[0-2])|(?:5[1-9]|6[0-2])|(?:7[1-9]|8[0-2]))(?:0[1-9]|[12]\\d|3[01])/?\\d{3,4}\\b",
+          "severity": "high",
+          "description": "Czech birth number (rodné číslo) — validates month (men 01-12/21-32, women 51-62/71-82) and day (01-31)"
+        },
+        {
+          "id": "PII-002",
+          "name": "email_address",
+          "regex": "[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}",
+          "severity": "medium"
+        },
+        {
+          "id": "PII-003",
+          "name": "phone_intl_cz",
+          "regex": "\\+420[\\s-]?[2-9]\\d{2}[\\s-]?\\d{3}[\\s-]?\\d{3}",
+          "severity": "medium",
+          "description": "Czech phone with +420 prefix — first digit must be 2-9"
+        },
+        {
+          "id": "PII-004",
+          "name": "phone_cz_with_context",
+          "regex": "(?i)(?:telefon|tel\\.?|mobil(?:ní)?|kontakt|volejte|zavolejte|phone|call|mobile|fax|mob\\.?)\\s*[:.\\/-]?\\s*[2-9]\\d{2}[\\s-]?\\d{3}[\\s-]?\\d{3}",
+          "severity": "medium",
+          "description": "Czech phone without +420 but preceded by phone-related keyword"
+        },
+        {
+          "id": "PII-005",
+          "name": "iban",
+          "regex": "\\b[A-Z]{2}\\d{2}\\s?\\d{4}\\s?\\d{4}\\s?\\d{4}\\s?\\d{4}(?:\\s?\\d{0,4})?\\b",
+          "severity": "high"
+        },
+        {
+          "id": "PII-006",
+          "name": "credit_card",
+          "regex": "\\b(?:4\\d{3}|5[1-5]\\d{2}|6011|3[47]\\d{2})[\\s-]?\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}\\b",
+          "severity": "critical"
+        },
+        {
+          "id": "PII-007",
+          "name": "czech_dic",
+          "regex": "\\bCZ\\d{8,10}\\b",
+          "severity": "medium",
+          "description": "Czech tax ID (DIČ) — CZ prefix followed by 8-10 digits"
+        },
+        {
+          "id": "PII-008",
+          "name": "czech_bank_account",
+          "regex": "\\b(?:\\d{1,6}-)?\\d{2,10}/\\d{4}\\b",
+          "severity": "high",
+          "description": "Czech bank account number format: [prefix-]account/bankcode"
+        },
+        {
+          "id": "PII-009",
+          "name": "czech_ico_with_context",
+          "regex": "(?i)(?:IČO|IČ|identifikační\\s+číslo)[\\s:.\\/-]*\\d{8}(?!\\d)",
+          "severity": "medium",
+          "description": "Czech company ID (IČO) — requires keyword context to avoid matching random 8-digit numbers"
+        },
+        {
+          "id": "PII-010",
+          "name": "czech_id_card_with_context",
+          "regex": "(?i)(?:občanský\\s+průkaz|číslo\\s+OP|č\\.\\s*OP|číslo\\s+dokladu|ID\\s+card|identity\\s+card)[\\s:.\\/-]*[0-9A-Z]{9}(?![0-9A-Z])",
+          "severity": "high",
+          "description": "Czech ID card number — requires keyword context (občanský průkaz, OP, etc.)"
+        },
+        {
+          "id": "PII-011",
+          "name": "czech_passport_with_context",
+          "regex": "(?i)(?:cestovní\\s+pas|číslo\\s+pasu|č\\.\\s*pasu|passport(?:\\s+no\\.?|\\s+number)?)[\\s:.\\/-]*\\d{8}(?!\\d)",
+          "severity": "high",
+          "description": "Czech passport number — requires keyword context (cestovní pas, passport, etc.)"
+        },
+        {
+          "id": "PII-012",
+          "name": "rodne_cislo_with_context",
+          "regex": "(?i)(?:rodné\\s+číslo|r\\.\\s*č\\.|r\\.č\\.|RC)[\\s:.\\/-]*\\d{6}/?\\d{3,4}",
+          "severity": "high",
+          "description": "Birth number preceded by explicit keyword (rodné číslo, r.č., RC)"
+        },
+        {
+          "id": "PII-013",
+          "name": "czech_date_of_birth",
+          "regex": "(?si)(?:datum\\s+narození|date\\s+of\\s+birth|narozen[áaý]?|nar\\.)[^\\d]{0,80}(\\d{1,2}\\.\\s?\\d{1,2}\\.\\s?\\d{4})",
+          "severity": "high",
+          "description": "Date of birth in Czech DD.M.YYYY format with keyword context"
+        },
+        {
+          "id": "PII-014",
+          "name": "czech_doc_number_with_context",
+          "regex": "(?i)(?:číslo\\s+dokladu|document\\s+no\\.?|č\\.\\s*dokladu|číslo\\s+OP)[\\s:.\\/-]*[0-9][\\s,]*[0-9][\\s,]*[0-9][\\s,]*[0-9][\\s,]*[0-9][\\s,]*[0-9][\\s,]*[0-9][\\s,]*[0-9][\\s,]*[0-9A-Z]",
+          "severity": "high",
+          "description": "Document/ID number with keyword context — OCR-tolerant (allows spaces/commas between digits)"
+        },
+        {
+          "id": "PII-015",
+          "name": "person_name_with_context",
+          "regex": "(?i)(?:jméno|příjmení|given\\s+names?|surname|name)[\\s:.\\/-]*[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+(?:\\s+[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+)?",
+          "severity": "medium",
+          "description": "Person name with keyword context (jméno, příjmení, surname, given name)"
+        },
+        {
+          "id": "PII-016",
+          "name": "ipv4_address",
+          "regex": "\\b(?:(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\b",
+          "severity": "low",
+          "description": "IPv4 address — may expose internal infrastructure"
+        },
+        {
+          "id": "PII-017",
+          "name": "us_ssn",
+          "regex": "\\b\\d{3}-\\d{2}-\\d{4}\\b",
+          "severity": "high",
+          "description": "US Social Security Number (XXX-XX-XXXX format)"
+        }
+      ]
+    },
+
+    "sensitive_keywords": {
+      "description": "Keywords that indicate sensitive or confidential content — matched as whole phrases in document text",
+      "categories": [
+        {
+          "id": "KW-PERSONAL",
+          "name": "personal_data_keywords",
+          "severity": "medium",
+          "keywords_cs": [
+            "osobní údaj", "rodné číslo", "rodné příjmení", "datum narození",
+            "trvalé bydliště", "místo narození", "státní příslušnost", "rodinný stav",
+            "rodinného stavu", "číslo pojištěnce", "kontaktní údaj"
+          ],
+          "keywords_en": [
+            "personal data", "date of birth", "place of birth", "maiden name",
+            "marital status", "national ID", "social security number", "nationality"
+          ]
+        },
+        {
+          "id": "KW-FINANCIAL",
+          "name": "financial_data_keywords",
+          "severity": "medium",
+          "keywords_cs": [
+            "číslo účtu", "bankovní účet", "bankovního účtu", "mzda", "mzdy",
+            "hrubý plat", "čistý plat", "výše platu", "odměn", "výplat",
+            "mzdový výměr", "mzdového výměru",
+            "mzdových výměr", "daňové přiznání", "daňového přiznání",
+            "platební kart", "číslo karty"
+          ],
+          "keywords_en": [
+            "bank account", "salary", "compensation", "wage", "payroll",
+            "tax return", "credit card number", "account number", "income"
+          ]
+        },
+        {
+          "id": "KW-HEALTH",
+          "name": "health_data_keywords",
+          "severity": "high",
+          "keywords_cs": [
+            "zdravotní stav", "zdravotního stavu", "diagnóz", "léčb",
+            "krevní skupin", "zdravotní pojišťovn", "lékařská zpráv",
+            "lékařské zpráv", "zdravotní záznam", "zdravotní údaj",
+            "invalidní důchod", "invalidního důchodu"
+          ],
+          "keywords_en": [
+            "medical record", "diagnosis", "treatment", "blood type",
+            "health condition", "patient record", "prescription", "disability",
+            "health insurance", "medical history"
+          ]
+        },
+        {
+          "id": "KW-GDPR-ART9",
+          "name": "gdpr_special_category",
+          "severity": "high",
+          "keywords_cs": [
+            "rasový původ", "rasového původu", "etnický původ", "etnického původu",
+            "politické názor", "politických názor", "politická příslušnost",
+            "náboženské vyznání", "náboženského vyznání",
+            "odborové organizac", "odborovou organizac", "odborová organizac",
+            "členství v odbor", "členem odbor",
+            "genetické údaj", "genetických údaj",
+            "biometrické údaj", "biometrických údaj", "otisk prst", "otisku prst",
+            "sexuální orientac", "trestní rejstřík", "rejstříku trestů",
+            "výpis z rejstříku"
+          ],
+          "keywords_en": [
+            "racial origin", "ethnic origin", "political opinion", "religious belief",
+            "trade union", "genetic data", "biometric data", "fingerprint",
+            "sexual orientation", "criminal record", "criminal conviction"
+          ]
+        },
+        {
+          "id": "KW-CONFIDENTIAL",
+          "name": "confidentiality_markers",
+          "severity": "high",
+          "keywords_cs": [
+            "důvěrné", "důvěrný", "tajné", "tajný", "přísně tajné", "neverejné",
+            "obchodní tajemství", "obchodního tajemství",
+            "služební tajemství", "služebního tajemství",
+            "C3 - Důvěrné", "C4 - Tajné"
+          ],
+          "keywords_en": [
+            "confidential", "strictly confidential", "secret", "top secret",
+            "classified", "restricted", "internal only", "do not distribute",
+            "proprietary", "trade secret"
+          ]
+        },
+        {
+          "id": "KW-AUTH",
+          "name": "authentication_keywords",
+          "severity": "high",
+          "keywords_cs": [
+            "přihlašovací údaje", "přístupový kód",
+            "bezpečnostní kód", "privátní klíč", "certifikát"
+          ],
+          "keywords_en": [
+            "credentials", "access code",
+            "security code", "private key", "secret key",
+            "access token", "auth token"
+          ]
+        },
+        {
+          "id": "KW-HR",
+          "name": "hr_sensitive_keywords",
+          "severity": "medium",
+          "keywords_cs": [
+            "pracovní smlouv", "pracovní smlouvy", "mzdový výměr", "mzdového výměru",
+            "výpověď z pracovního", "výpovědí z pracovního",
+            "pracovní posud", "osobní spis", "osobního spisu",
+            "trestní bezúhonnost", "výpis z rejstříku trestů"
+          ],
+          "keywords_en": [
+            "employment contract", "salary statement", "termination notice",
+            "performance review", "personnel file", "background check",
+            "criminal background"
+          ]
+        }
+      ]
+    }
+  },
+
+  "classification_rules": {
+    "description": "Broad document type classification via keyword signals",
+    "categories": [
+      {
+        "id": "DOC-CONTRACT",
+        "label": "Contract",
+        "label_cs": "Smlouva",
+        "keywords": ["smlouva", "contract", "smluvní", "agreement", "smluvních stran", "závazek", "podpis", "signature", "obchodní podmínky", "terms and conditions"],
+        "weight": 1.0
+      },
+      {
+        "id": "DOC-POLICY",
+        "label": "Policy / Directive",
+        "label_cs": "Směrnice",
+        "keywords": ["směrnice", "policy", "nařízení", "directive", "postup", "procedure", "interní předpis", "pravidla", "regulation", "guidelines"],
+        "weight": 1.0
+      },
+      {
+        "id": "DOC-INVOICE",
+        "label": "Invoice",
+        "label_cs": "Faktura",
+        "keywords": ["faktura", "invoice", "daňový doklad", "tax document", "ičo", "dič", "částka", "amount", "splatnost", "due date", "účet", "bank account"],
+        "weight": 1.0
+      },
+      {
+        "id": "DOC-TECHNICAL",
+        "label": "Technical Documentation",
+        "label_cs": "Technická dokumentace",
+        "keywords": ["technická dokumentace", "technical", "architektura", "architecture", "diagram", "api", "endpoint", "server", "konfigurace", "configuration", "deployment"],
+        "weight": 0.9
+      },
+      {
+        "id": "DOC-HR",
+        "label": "HR Document",
+        "label_cs": "HR dokument",
+        "keywords": ["zaměstnanec", "employee", "mzda", "salary", "dovolená", "vacation", "pracovní poměr", "employment", "výpověď", "termination", "nástup", "onboarding"],
+        "weight": 1.0
+      },
+      {
+        "id": "DOC-CORRESPONDENCE",
+        "label": "Correspondence",
+        "label_cs": "Korespondence",
+        "keywords": ["vážený", "dear", "s pozdravem", "regards", "dobrý den", "příloha", "attachment", "odpověď", "reply", "přeposláno", "forwarded"],
+        "weight": 0.7
+      },
+      {
+        "id": "DOC-BLUEPRINT",
+        "label": "Blueprint / Drawing",
+        "label_cs": "Nákres",
+        "keywords": ["výkres", "drawing", "nákres", "blueprint", "schéma", "schema", "plán", "plan", "měřítko", "scale", "rozměr", "dimension"],
+        "weight": 0.9
+      },
+      {
+        "id": "DOC-UNKNOWN",
+        "label": "Unknown / Unclassified",
+        "label_cs": "Nezařazeno",
+        "keywords": [],
+        "weight": 0.0
+      }
+    ]
+  },
+
+  "sensitivity_levels": {
+    "isms_mapping": {
+      "C1_Verejne": "PUBLIC",
+      "C2_Vyhrazene": "INTERNAL",
+      "C3_Duverne": "CONFIDENTIAL",
+      "C4_Tajne": "STRICTLY_CONFIDENTIAL"
+    },
+    "mapping": {
+      "critical_credentials": "STRICTLY_CONFIDENTIAL",
+      "high_pii_or_creds": "CONFIDENTIAL",
+      "medium_pii": "INTERNAL",
+      "no_findings": "PUBLIC"
+    },
+    "thresholds": {
+      "PUBLIC": 0.60,
+      "INTERNAL": 0.70,
+      "CONFIDENTIAL": 0.85,
+      "STRICTLY_CONFIDENTIAL": 0.90
+    }
+  }
+}

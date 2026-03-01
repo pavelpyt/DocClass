@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="page-title">Classification Dashboard</h1>
+
+<!-- Metric cards -->
+<div class="metrics-grid">
+  <div class="metric-card">
+    <div class="metric-value">{{ metrics.totals.total }}</div>
+    <div class="metric-label">Total Documents</div>
+  </div>
+  <div class="metric-card green">
+    <div class="metric-value">{{ metrics.totals.classified }}</div>
+    <div class="metric-label">Auto-Classified</div>
+  </div>
+  <div class="metric-card orange">
+    <div class="metric-value">{{ metrics.totals.needs_review }}</div>
+    <div class="metric-label">Pending Review</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ metrics.totals.reviewed }}</div>
+    <div class="metric-label">Human Reviewed</div>
+  </div>
+  <div class="metric-card red">
+    <div class="metric-value">{{ metrics.totals.hitl_rate_pct }}%</div>
+    <div class="metric-label">HITL Rate</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ "%.1f"|format(metrics.avg_confidence * 100) }}%</div>
+    <div class="metric-label">Avg Confidence</div>
+  </div>
+  <div class="metric-card red">
+    <div class="metric-value">{{ metrics.false_positives }}</div>
+    <div class="metric-label">False Positives</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-title">Classification by Document Type</div>
+    {% set colors = ['#2E75B6','#2D8B4E','#FF6B35','#CC0000','#9673A6','#D4A017','#1B3A5C'] %}
+    {% set max_count = metrics.by_doc_type|map(attribute='count')|max if metrics.by_doc_type else 1 %}
+    {% for item in metrics.by_doc_type %}
+    <div class="chart-bar">
+      <div class="chart-bar-label">{{ item._id or 'Unknown' }}</div>
+      <div class="chart-bar-track">
+        <div class="chart-bar-fill" style="width: {{ (item.count / max_count * 100)|int }}%; background: {{ colors[loop.index0 % colors|length] }};">
+        </div>
+      </div>
+      <div class="chart-bar-count">{{ item.count }}</div>
+    </div>
+    {% endfor %}
+    {% if not metrics.by_doc_type %}
+    <p style="color: var(--gray-400); text-align: center; padding: 24px;">No data yet. Upload documents to see classification distribution.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Classification by Sensitivity</div>
+    {% set sens_colors = {'PUBLIC':'#2D8B4E','INTERNAL':'#2E75B6','CONFIDENTIAL':'#FF6B35','STRICTLY_CONFIDENTIAL':'#CC0000'} %}
+    {% set max_s = metrics.by_sensitivity|map(attribute='count')|max if metrics.by_sensitivity else 1 %}
+    {% for item in metrics.by_sensitivity %}
+    <div class="chart-bar">
+      <div class="chart-bar-label">{{ item._id }}</div>
+      <div class="chart-bar-track">
+        <div class="chart-bar-fill" style="width: {{ (item.count / max_s * 100)|int }}%; background: {{ sens_colors.get(item._id, '#888') }};">
+        </div>
+      </div>
+      <div class="chart-bar-count">{{ item.count }}</div>
+    </div>
+    {% endfor %}
+    {% if not metrics.by_sensitivity %}
+    <p style="color: var(--gray-400); text-align: center; padding: 24px;">No data yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Top findings -->
+<div class="card">
+  <div class="card-title">Top Detection Rules Triggered</div>
+  {% if metrics.top_findings %}
+  <table>
+    <thead><tr><th>Rule</th><th>Triggers</th><th>Bar</th></tr></thead>
+    <tbody>
+    {% set max_f = metrics.top_findings[0].count if metrics.top_findings else 1 %}
+    {% for f in metrics.top_findings %}
+    <tr>
+      <td><code style="font-family: var(--mono);">{{ f._id }}</code></td>
+      <td style="font-family: var(--mono);">{{ f.count }}</td>
+      <td style="width: 50%;">
+        <div style="height: 16px; background: var(--gray-100); border-radius: 3px; overflow: hidden;">
+          <div style="height: 100%; width: {{ (f.count / max_f * 100)|int }}%; background: var(--red); border-radius: 3px;"></div>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color: var(--gray-400); text-align: center; padding: 24px;">No findings yet.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

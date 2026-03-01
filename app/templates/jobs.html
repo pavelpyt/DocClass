@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Jobs{% endblock %}
+{% block content %}
+<h1 class="page-title">Classification Jobs</h1>
+
+<div class="filter-bar">
+  <a href="/jobs" class="{% if not current_status %}active{% endif %}">All</a>
+  <a href="/jobs?status=pending" class="{% if current_status == 'pending' %}active{% endif %}">Pending</a>
+  <a href="/jobs?status=classified" class="{% if current_status == 'classified' %}active{% endif %}">Classified</a>
+  <a href="/jobs?status=needs_review" class="{% if current_status == 'needs_review' %}active{% endif %}">Needs Review</a>
+  <a href="/jobs?status=reviewed" class="{% if current_status == 'reviewed' %}active{% endif %}">Reviewed</a>
+</div>
+
+<div class="card">
+  {% if jobs %}
+  <table>
+    <thead>
+      <tr>
+        <th>Filename</th>
+        <th>Status</th>
+        <th>Type</th>
+        <th>Sensitivity</th>
+        <th>Confidence</th>
+        <th>Findings</th>
+        <th>Created</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td style="font-weight: 500;">{{ job.filename }}</td>
+      <td>
+        {% if job.status == 'classified' %}
+        <span class="badge badge-classified">Classified</span>
+        {% elif job.status == 'needs_review' %}
+        <span class="badge badge-review">Needs Review</span>
+        {% elif job.status == 'reviewed' %}
+        <span class="badge badge-reviewed">Reviewed</span>
+        {% else %}
+        <span class="badge badge-pending">{{ job.status }}</span>
+        {% endif %}
+      </td>
+      <td>{{ job.result.doc_type_label if job.result else '—' }}</td>
+      <td>
+        {% if job.result %}
+          {% set s = job.result.sensitivity %}
+          {% if s == 'PUBLIC' %}<span class="badge badge-public">Public</span>
+          {% elif s == 'INTERNAL' %}<span class="badge badge-internal">Internal</span>
+          {% elif s == 'CONFIDENTIAL' %}<span class="badge badge-confidential">Confidential</span>
+          {% elif s == 'STRICTLY_CONFIDENTIAL' %}<span class="badge badge-strictly">Strictly Confidential</span>
+          {% endif %}
+        {% else %}—{% endif %}
+      </td>
+      <td style="font-family: var(--mono);">
+        {% if job.result %}{{ "%.0f"|format(job.result.confidence * 100) }}%{% else %}—{% endif %}
+      </td>
+      <td style="font-family: var(--mono);">
+        {% if job.result and job.result.findings %}{{ job.result.findings|length }}{% else %}0{% endif %}
+      </td>
+      <td style="font-size: 12px; color: var(--gray-600);">{{ job.created_at.strftime('%Y-%m-%d %H:%M') if job.created_at else '—' }}</td>
+      <td><a href="/jobs/{{ job._id }}" class="btn btn-outline btn-sm">Detail</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color: var(--gray-400); text-align: center; padding: 32px;">No jobs found. <a href="/upload">Upload a document</a> to get started.</p>
+  {% endif %}
+</div>
+{% endblock %}

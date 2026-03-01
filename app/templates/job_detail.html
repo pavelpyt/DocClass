@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Job {{ job._id[:8] }}{% endblock %}
+{% block content %}
+<div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+  <a href="/jobs" class="btn btn-outline btn-sm">&larr; Back</a>
+  <h1 class="page-title" style="margin-bottom: 0;">{{ job.filename }}</h1>
+  <form method="POST" action="/jobs/{{ job._id }}/reclassify" style="margin: 0;">
+    <button type="submit" class="btn btn-outline btn-sm" title="Re-run extraction and classification with current rules">&#x21bb; Re-classify</button>
+  </form>
+  {% if job.status == 'classified' %}
+  <span class="badge badge-classified">Classified</span>
+  {% elif job.status == 'needs_review' %}
+  <span class="badge badge-review">Needs Review</span>
+  {% elif job.status == 'reviewed' %}
+  <span class="badge badge-reviewed">Reviewed</span>
+  {% else %}
+  <span class="badge badge-pending">{{ job.status }}</span>
+  {% endif %}
+</div>
+
+{% if job.result %}
+<!-- Classification Result -->
+<div class="detail-grid" style="margin-bottom: 24px;">
+  <div class="card">
+    <div class="card-title">Classification Result</div>
+    <div class="detail-item">
+      <div class="label">Document Type</div>
+      <div class="value" style="font-size: 18px; font-weight: 700; color: var(--navy);">{{ job.result.doc_type_label }}</div>
+    </div>
+    <div class="detail-item" style="margin-top: 12px;">
+      <div class="label">Type ID</div>
+      <div class="value" style="font-family: var(--mono); font-size: 12px; color: var(--gray-600);">{{ job.result.doc_type }}</div>
+    </div>
+    <div class="detail-item" style="margin-top: 12px;">
+      <div class="label">Sensitivity</div>
+      <div class="value">
+        {% set s = job.result.sensitivity %}
+        {% if s == 'PUBLIC' %}<span class="badge badge-public" style="font-size: 14px; padding: 4px 14px;">Public</span>
+        {% elif s == 'INTERNAL' %}<span class="badge badge-internal" style="font-size: 14px; padding: 4px 14px;">Internal</span>
+        {% elif s == 'CONFIDENTIAL' %}<span class="badge badge-confidential" style="font-size: 14px; padding: 4px 14px;">Confidential</span>
+        {% elif s == 'STRICTLY_CONFIDENTIAL' %}<span class="badge badge-strictly" style="font-size: 14px; padding: 4px 14px;">Strictly Confidential</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="detail-item" style="margin-top: 12px;">
+      <div class="label">Confidence</div>
+      <div class="value" style="font-family: var(--mono); font-size: 20px; font-weight: 700;">{{ "%.1f"|format(job.result.confidence * 100) }}%</div>
+      <div class="confidence-bar" style="max-width: 300px;">
+        {% set conf_pct = (job.result.confidence * 100)|int %}
+        {% if conf_pct >= 80 %}{% set conf_color = 'var(--green)' %}
+        {% elif conf_pct >= 60 %}{% set conf_color = 'var(--orange)' %}
+        {% else %}{% set conf_color = 'var(--red)' %}{% endif %}
+        <div class="confidence-fill" style="width: {{ conf_pct }}%; background: {{ conf_color }};"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Extraction Metadata</div>
+    {% if job.extraction %}
+    <div class="detail-item">
+      <div class="label">Source Type</div>
+      <div class="value">{{ job.extraction.source_type }}</div>
+    </div>
+    <div class="detail-item" style="margin-top: 8px;">
+      <div class="label">OCR Used</div>
+      <div class="value">{{ 'Yes' if job.extraction.ocr_used else 'No' }}</div>
+    </div>
+    <div class="detail-item" style="margin-top: 8px;">
+      <div class="label">Character Count</div>
+      <div class="value" style="font-family: var(--mono);">{{ "{:,}".format(job.extraction.char_count) }}</div>
+    </div>
+    {% endif %}
+    <div class="detail-item" style="margin-top: 8px;">
+      <div class="label">File Hash (SHA-256)</div>
+      <div class="value" style="font-family: var(--mono); font-size: 11px; word-break: break-all; color: var(--gray-600);">{{ job.file_hash }}</div>
+    </div>
+
+    <div class="card-title" style="margin-top: 20px;">Signal Evidence</div>
+    {% if job.result.signals %}
+    <div class="detail-item">
+      <div class="label">Keywords Matched</div>
+      <div class="value" style="font-family: var(--mono);">{{ job.result.signals.total_keywords_matched }}</div>
+    </div>
+    <div class="detail-item" style="margin-top: 4px;">
+      <div class="label">Credential Findings</div>
+      <div class="value" style="font-family: var(--mono); color: {{ 'var(--red)' if job.result.signals.credential_count > 0 else 'var(--green)' }};">{{ job.result.signals.credential_count }}</div>
+    </div>
+    <div class="detail-item" style="margin-top: 4px;">
+      <div class="label">PII Findings</div>
+      <div class="value" style="font-family: var(--mono); color: {{ 'var(--orange)' if job.result.signals.pii_count > 0 else 'var(--green)' }};">{{ job.result.signals.pii_count }}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Findings -->
+{% if job.result.findings %}
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title" style="color: var(--red);">⚠ Sensitive Data Findings ({{ job.result.findings|length }})</div>
+  <ul class="findings-list">
+    {% for f in job.result.findings %}
+    <li class="{{ f.severity }}">
+      <span style="font-weight: 600;">{{ f.rule_id }}</span>
+      <span style="color: var(--gray-600); margin: 0 6px;">|</span>
+      {{ f.rule_name }}
+      <span style="color: var(--gray-600); margin: 0 6px;">|</span>
+      <span style="text-transform: uppercase; font-size: 10px; font-weight: 700;">{{ f.severity }}</span>
+      <span style="color: var(--gray-600); margin: 0 6px;">|</span>
+      <span style="color: var(--red);">{{ f.matched_text }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- Keyword hits -->
+{% if job.result.keyword_hits %}
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title">Keyword Match Evidence</div>
+  <table>
+    <thead><tr><th>Category</th><th>Keyword</th><th>Occurrences</th></tr></thead>
+    <tbody>
+    {% for cat_id, hits in job.result.keyword_hits.items() %}
+    {% for hit in hits %}
+    <tr>
+      <td><code>{{ cat_id }}</code></td>
+      <td>{{ hit.keyword }}</td>
+      <td style="font-family: var(--mono);">{{ hit.count }}</td>
+    </tr>
+    {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% endif %}
+
+<!-- HITL Review -->
+{% if job.status == 'reviewed' and job.review %}
+<div class="card" style="border-top: 3px solid var(--blue);">
+  <div class="card-title">Human Review Completed</div>
+  <div class="detail-grid">
+    <div>
+      <div class="detail-item"><div class="label">Reviewer</div><div class="value">{{ job.review.reviewer }}</div></div>
+      <div class="detail-item" style="margin-top: 8px;"><div class="label">Approved Label</div><div class="value" style="font-weight: 600;">{{ job.review.approved_label or 'No change' }}</div></div>
+      <div class="detail-item" style="margin-top: 8px;"><div class="label">Approved Sensitivity</div><div class="value">{{ job.review.approved_sensitivity or 'No change' }}</div></div>
+    </div>
+    <div>
+      <div class="detail-item"><div class="label">False Positive</div><div class="value">{{ 'Yes' if job.review.is_false_positive else 'No' }}</div></div>
+      <div class="detail-item" style="margin-top: 8px;"><div class="label">Reviewed At</div><div class="value">{{ job.review.reviewed_at.strftime('%Y-%m-%d %H:%M') if job.review.reviewed_at else '—' }}</div></div>
+      {% if job.review.notes %}
+      <div class="detail-item" style="margin-top: 8px;"><div class="label">Notes</div><div class="value">{{ job.review.notes }}</div></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% elif job.status in ('needs_review', 'classified') %}
+<div class="card" style="border-top: 3px solid var(--orange);">
+  <div class="card-title">Human-in-the-Loop Review</div>
+  <form method="POST" action="/jobs/{{ job._id }}/review">
+    <div class="detail-grid">
+      <div>
+        <div class="form-group">
+          <label for="reviewer">Reviewer Name</label>
+          <input type="text" name="reviewer" id="reviewer" placeholder="e.g. Pavel" required>
+        </div>
+        <div class="form-group">
+          <label for="approved_label">Correct Document Type</label>
+          <select name="approved_label" id="approved_label">
+            <option value="">— No change (accept prediction) —</option>
+            {% for cat in categories %}
+            <option value="{{ cat }}" {% if job.result and job.result.doc_type_label == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="approved_sensitivity">Correct Sensitivity Level</label>
+          <select name="approved_sensitivity" id="approved_sensitivity">
+            <option value="">— No change (accept prediction) —</option>
+            {% for s in sensitivities %}
+            <option value="{{ s }}" {% if job.result and job.result.sensitivity == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" name="is_false_positive" style="width: auto; margin-right: 6px;">
+            Mark all findings as False Positive
+          </label>
+          <p style="font-size: 12px; color: var(--gray-600); margin-top: 4px;">
+            Check this if the detected credentials/PII are not actual sensitive data (e.g., example values, test data).
+          </p>
+        </div>
+        <div class="form-group">
+          <label for="notes">Notes</label>
+          <textarea name="notes" id="notes" placeholder="Optional: explain corrections, edge cases, or context..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-success">Submit Review</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% endblock %}

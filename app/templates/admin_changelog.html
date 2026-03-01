@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Admin — Change History{% endblock %}
+{% block content %}
+<div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+  <a href="/admin" class="btn btn-outline btn-sm">&larr; Admin</a>
+  <h1 class="page-title" style="margin-bottom: 0;">Policy Change History</h1>
+</div>
+
+<div class="card">
+  <div class="card-title">Changelog (last 100 entries)</div>
+  <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 16px;">
+    Every policy change is logged with who made it, when, and what was changed. This audit trail supports ISO compliance reviews.
+  </p>
+
+  {% if changelog %}
+  <table>
+    <thead><tr><th>Timestamp</th><th>Author</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for c in changelog %}
+    <tr>
+      <td style="font-size: 12px; font-family: var(--mono); color: var(--gray-600); white-space: nowrap;">{{ c.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+      <td style="font-weight: 500;">{{ c.author }}</td>
+      <td>
+        {% if c.action == 'create' %}<span class="badge badge-classified">create</span>
+        {% elif c.action == 'update' %}<span class="badge badge-internal">update</span>
+        {% elif c.action == 'delete' %}<span class="badge badge-strictly">delete</span>
+        {% elif c.action == 'seed' %}<span class="badge badge-pending">seed</span>
+        {% else %}<span class="badge badge-pending">{{ c.action }}</span>{% endif %}
+      </td>
+      <td><code style="font-family: var(--mono); font-size: 12px;">{{ c.target }}</code></td>
+      <td style="font-size: 12px; color: var(--gray-600);">{{ c.detail }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color: var(--gray-400); text-align: center; padding: 24px;">No changes recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

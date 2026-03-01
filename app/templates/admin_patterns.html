@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Admin — DLP Patterns{% endblock %}
+{% block content %}
+<div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+  <a href="/admin" class="btn btn-outline btn-sm">&larr; Admin</a>
+  <h1 class="page-title" style="margin-bottom: 0;">DLP Detection Patterns</h1>
+</div>
+
+<div class="detail-grid">
+  <!-- Pattern List -->
+  <div class="card">
+    <div class="card-title">Patterns ({{ patterns|length }})</div>
+    <table>
+      <thead><tr><th>ID</th><th>Name</th><th>Group</th><th>Severity</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for pat in patterns %}
+      <tr {% if not pat.enabled %}style="opacity: 0.5;"{% endif %}>
+        <td><code style="font-family: var(--mono); font-size: 11px;">{{ pat.rule_id }}</code></td>
+        <td style="font-weight: 500;">{{ pat.name }}</td>
+        <td>
+          {% if pat.group == 'credentials' %}<span class="badge badge-strictly">credentials</span>
+          {% else %}<span class="badge badge-confidential">pii</span>{% endif %}
+        </td>
+        <td>
+          {% if pat.severity == 'critical' %}<span class="badge badge-strictly">critical</span>
+          {% elif pat.severity == 'high' %}<span class="badge badge-confidential">high</span>
+          {% else %}<span class="badge badge-internal">medium</span>{% endif %}
+        </td>
+        <td>
+          {% if pat.enabled %}<span class="badge badge-classified">On</span>
+          {% else %}<span class="badge badge-pending">Off</span>{% endif %}
+        </td>
+        <td>
+          <a href="/admin/patterns?edit={{ pat.rule_id }}" class="btn btn-outline btn-sm">Edit</a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Editor -->
+  <div class="card" style="border-top: 3px solid var(--red);">
+    <div class="card-title">{{ 'Edit Pattern' if edit_pat else 'New Pattern' }}</div>
+    <form method="POST" action="/admin/patterns/save">
+      <div class="form-group">
+        <label for="rule_id">Rule ID</label>
+        <input type="text" name="rule_id" id="rule_id" placeholder="e.g. CRED-007 or PII-006"
+               value="{{ edit_pat.rule_id if edit_pat else '' }}"
+               {% if edit_pat %}readonly style="background: var(--gray-100);"{% endif %}
+               required>
+      </div>
+      <div class="form-group">
+        <label for="name">Display Name</label>
+        <input type="text" name="name" id="name" placeholder="e.g. github_token"
+               value="{{ edit_pat.name if edit_pat else '' }}" required>
+      </div>
+      <div style="display: flex; gap: 16px;">
+        <div class="form-group" style="flex: 1;">
+          <label for="group">Group</label>
+          <select name="group" id="group">
+            <option value="credentials" {% if edit_pat and edit_pat.group == 'credentials' %}selected{% endif %}>Credentials</option>
+            <option value="pii" {% if edit_pat and edit_pat.group == 'pii' %}selected{% endif %}>PII</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label for="severity">Severity</label>
+          <select name="severity" id="severity">
+            <option value="medium" {% if edit_pat and edit_pat.severity == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="high" {% if edit_pat and edit_pat.severity == 'high' %}selected{% endif %}>High</option>
+            <option value="critical" {% if edit_pat and edit_pat.severity == 'critical' %}selected{% endif %}>Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="regex">Regex Pattern</label>
+        <textarea name="regex" id="regex" rows="3" style="font-family: var(--mono); font-size: 13px;"
+                  placeholder="(?i)(github_token|gh[pousr]_[A-Za-z0-9_]{36,})" required>{% if edit_pat %}{{ edit_pat.regex }}{% endif %}</textarea>
+        <p style="font-size: 11px; color: var(--gray-400); margin-top: 2px;">
+          Python-compatible regex. Use (?i) for case-insensitive. Validated on save.
+        </p>
+      </div>
+      <div style="display: flex; gap: 16px;">
+        <div class="form-group" style="flex: 1;">
+          <label for="author">Your Name</label>
+          <input type="text" name="author" id="author" placeholder="e.g. Pavel" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" name="enabled" {% if not edit_pat or edit_pat.enabled %}checked{% endif %} style="width: auto; margin-right: 6px;">
+          Enabled</label>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="submit" class="btn btn-primary">Save Pattern</button>
+        {% if edit_pat %}
+        <a href="/admin/patterns" class="btn btn-outline">Cancel</a>
+        {% endif %}
+      </div>
+    </form>
+
+    {% if edit_pat %}
+    <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--gray-200);">
+    <form method="POST" action="/admin/patterns/delete" onsubmit="return confirm('Delete this pattern?');">
+      <input type="hidden" name="rule_id" value="{{ edit_pat.rule_id }}">
+      <input type="hidden" name="author" value="admin">
+      <button type="submit" class="btn btn-outline" style="color: var(--red); border-color: var(--red);">Delete Pattern</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

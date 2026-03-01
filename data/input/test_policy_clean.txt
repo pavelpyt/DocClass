@@ -1,0 +1,30 @@
+INTERNÍ SMĚRNICE č. 15/2026
+
+Směrnice pro správu a klasifikaci dokumentů
+
+1. Účel
+Tato směrnice stanovuje pravidla pro klasifikaci a správu interních dokumentů v souladu s požadavky ISO 27001.
+
+2. Oblast platnosti
+Směrnice se vztahuje na všechny zaměstnance a externí spolupracovníky organizace.
+
+3. Klasifikační úrovně
+Dokumenty se dělí do následujících kategorií:
+- Veřejné (Public): informace určené ke zveřejnění
+- Interní (Internal): běžné provozní dokumenty
+- Důvěrné (Confidential): citlivé obchodní informace
+- Přísně důvěrné (Strictly Confidential): osobní údaje, přístupové údaje
+
+4. Pravidla
+4.1 Každý dokument musí být označen klasifikační úrovní.
+4.2 Důvěrné a přísně důvěrné dokumenty musí být šifrovány při přenosu.
+4.3 Přístup k přísně důvěrným dokumentům je omezen na oprávněné osoby.
+
+5. Odpovědnost
+Za dodržování této směrnice odpovídá bezpečnostní oddělení.
+
+6. Platnost
+Směrnice nabývá platnosti dnem 1. 3. 2026.
+
+Schválil: Vedení společnosti
+Datum: 25. 2. 2026

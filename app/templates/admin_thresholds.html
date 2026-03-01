@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Admin — Sensitivity Thresholds{% endblock %}
+{% block content %}
+<div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+  <a href="/admin" class="btn btn-outline btn-sm">&larr; Admin</a>
+  <h1 class="page-title" style="margin-bottom: 0;">Sensitivity Thresholds</h1>
+</div>
+
+<div class="card" style="max-width: 640px; border-top: 3px solid var(--orange);">
+  <p style="color: var(--gray-600); margin-bottom: 20px;">
+    Set the minimum confidence score required for automatic classification at each sensitivity level.
+    Documents below the threshold are routed to human review (HITL).
+    Higher thresholds for sensitive classes mean more conservative routing.
+  </p>
+
+  <form method="POST" action="/admin/thresholds/save">
+    {% set colors = {'PUBLIC': 'var(--green)', 'INTERNAL': 'var(--blue)', 'CONFIDENTIAL': 'var(--orange)', 'STRICTLY_CONFIDENTIAL': 'var(--red)'} %}
+    {% for lev in levels %}
+    <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 12px; background: var(--gray-50); border-radius: 8px; border-left: 4px solid {{ colors.get(lev.level, 'var(--gray-400)') }};">
+      <div style="min-width: 200px;">
+        <div style="font-weight: 600; font-size: 14px;">{{ lev.level }}</div>
+        <div style="font-size: 11px; color: var(--gray-600);">
+          {% if lev.level == 'PUBLIC' %}No sensitive findings
+          {% elif lev.level == 'INTERNAL' %}Medium PII detected
+          {% elif lev.level == 'CONFIDENTIAL' %}High-severity findings
+          {% elif lev.level == 'STRICTLY_CONFIDENTIAL' %}Critical credentials found
+          {% endif %}
+        </div>
+      </div>
+      <div style="flex: 1;">
+        <input type="range" name="threshold_{{ lev.level }}" min="0" max="1" step="0.05"
+               value="{{ lev.threshold }}" id="range_{{ lev.level }}"
+               style="width: 100%; accent-color: {{ colors.get(lev.level, 'var(--blue)') }};"
+               oninput="document.getElementById('val_{{ lev.level }}').textContent = (this.value * 100).toFixed(0) + '%'">
+      </div>
+      <div style="min-width: 50px; text-align: right; font-family: var(--mono); font-weight: 700; font-size: 16px;"
+           id="val_{{ lev.level }}">{{ "%.0f"|format(lev.threshold * 100) }}%</div>
+    </div>
+    {% endfor %}
+
+    <div class="form-group">
+      <label for="author">Your Name</label>
+      <input type="text" name="author" id="author" placeholder="e.g. Pavel" required style="max-width: 300px;">
+    </div>
+    <button type="submit" class="btn btn-primary">Save Thresholds</button>
+  </form>
+</div>
+
+<div class="card" style="max-width: 640px; margin-top: 16px;">
+  <div class="card-title">How Thresholds Work</div>
+  <p style="font-size: 13px; color: var(--gray-600); line-height: 1.7;">
+    When the rule engine classifies a document, it also assigns a sensitivity level based on what sensitive data was found.
+    The engine then checks whether the classification confidence meets the threshold for that sensitivity level.
+    If it falls below, the document is flagged for human review rather than being auto-classified.
+  </p>
+  <p style="font-size: 13px; color: var(--gray-600); line-height: 1.7; margin-top: 8px;">
+    <strong>Example:</strong> A document classified as a Contract (confidence 82%) with a critical credential detected
+    gets sensitivity = STRICTLY_CONFIDENTIAL. If the threshold is 90%, it goes to human review even though 82% is
+    relatively high — because the stakes are higher for this class.
+  </p>
+</div>
+{% endblock %}

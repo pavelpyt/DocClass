@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Admin — Whitelist{% endblock %}
+{% block content %}
+<div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+  <a href="/admin" class="btn btn-outline btn-sm">&larr; Admin</a>
+  <h1 class="page-title" style="margin-bottom: 0;">False Positive Whitelist</h1>
+</div>
+
+<div class="detail-grid">
+  <div class="card" style="border-top: 3px solid var(--green);">
+    <div class="card-title">Whitelisted Values ({{ whitelist|length }})</div>
+    <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 16px;">
+      These values are excluded from credential detection. When a password or key match
+      contains one of these values (case-insensitive), it will not be flagged.
+    </p>
+
+    {% if whitelist %}
+    <table>
+      <thead><tr><th>Value</th><th style="width: 80px;"></th></tr></thead>
+      <tbody>
+      {% for val in whitelist %}
+      <tr>
+        <td><code style="font-family: var(--mono); font-size: 13px; background: var(--gray-100); padding: 2px 8px; border-radius: 4px;">{{ val }}</code></td>
+        <td>
+          <form method="POST" action="/admin/whitelist/delete" style="display: inline;" onsubmit="return confirm('Remove \'{{ val }}\' from whitelist?');">
+            <input type="hidden" name="value" value="{{ val }}">
+            <input type="hidden" name="author" value="admin">
+            <button type="submit" class="btn btn-outline btn-sm" style="color: var(--red); border-color: var(--red); padding: 2px 8px;">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--gray-400); text-align: center; padding: 16px;">No whitelist entries yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Add Entry</div>
+    <form method="POST" action="/admin/whitelist/add">
+      <div class="form-group">
+        <label for="value">Value to Whitelist</label>
+        <input type="text" name="value" id="value" placeholder="e.g. test_password or dummy_key_123" required>
+        <p style="font-size: 11px; color: var(--gray-400); margin-top: 2px;">
+          Enter the exact credential value that should not be flagged (e.g. example passwords used in documentation).
+        </p>
+      </div>
+      <div class="form-group">
+        <label for="author">Your Name</label>
+        <input type="text" name="author" id="author" placeholder="e.g. Pavel" required>
+      </div>
+      <button type="submit" class="btn btn-success">Add to Whitelist</button>
+    </form>
+
+    <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--gray-200);">
+    <div class="card-title">Common Whitelist Entries</div>
+    <p style="font-size: 12px; color: var(--gray-600); line-height: 1.8;">
+      Typical entries include: <code>example1</code>, <code>changeme</code>, <code>password123</code>,
+      <code>xxx</code>, <code>****</code>, <code>&lt;password&gt;</code>, <code>${PASSWORD}</code>,
+      <code>your_password_here</code>, <code>REDACTED</code>, <code>test123</code>
+    </p>
+  </div>
+</div>
+{% endblock %}

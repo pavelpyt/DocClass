@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Admin — Document Categories{% endblock %}
+{% block content %}
+<div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+  <a href="/admin" class="btn btn-outline btn-sm">&larr; Admin</a>
+  <h1 class="page-title" style="margin-bottom: 0;">Document Categories</h1>
+</div>
+
+<div class="detail-grid">
+  <!-- Category List -->
+  <div class="card">
+    <div class="card-title">Active Categories ({{ categories|length }})</div>
+    <table>
+      <thead><tr><th>ID</th><th>Label</th><th>CZ</th><th>Keywords</th><th>Weight</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for cat in categories %}
+      <tr {% if not cat.enabled %}style="opacity: 0.5;"{% endif %}>
+        <td><code style="font-family: var(--mono); font-size: 11px;">{{ cat.cat_id }}</code></td>
+        <td style="font-weight: 500;">{{ cat.label }}</td>
+        <td style="font-size: 12px; color: var(--gray-600);">{{ cat.label_cs }}</td>
+        <td style="font-family: var(--mono); font-size: 12px;">{{ cat.keywords|length }}</td>
+        <td style="font-family: var(--mono);">{{ cat.weight }}</td>
+        <td>
+          {% if cat.enabled %}<span class="badge badge-classified">On</span>
+          {% else %}<span class="badge badge-pending">Off</span>{% endif %}
+        </td>
+        <td>
+          <a href="/admin/categories?edit={{ cat.cat_id }}" class="btn btn-outline btn-sm">Edit</a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Editor -->
+  <div class="card" style="border-top: 3px solid var(--blue);">
+    <div class="card-title">{{ 'Edit Category' if edit_cat else 'New Category' }}</div>
+    <form method="POST" action="/admin/categories/save">
+      <div class="form-group">
+        <label for="cat_id">Category ID</label>
+        <input type="text" name="cat_id" id="cat_id" placeholder="e.g. DOC-NDA"
+               value="{{ edit_cat.cat_id if edit_cat else '' }}"
+               {% if edit_cat %}readonly style="background: var(--gray-100);"{% endif %}
+               required>
+        <p style="font-size: 11px; color: var(--gray-400); margin-top: 2px;">Uppercase, prefixed with DOC-. Cannot be changed after creation.</p>
+      </div>
+      <div class="form-group">
+        <label for="label">Label (English)</label>
+        <input type="text" name="label" id="label" placeholder="e.g. Non-Disclosure Agreement"
+               value="{{ edit_cat.label if edit_cat else '' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="label_cs">Label (Czech)</label>
+        <input type="text" name="label_cs" id="label_cs" placeholder="e.g. Dohoda o mlčenlivosti"
+               value="{{ edit_cat.label_cs if edit_cat else '' }}">
+      </div>
+      <div class="form-group">
+        <label for="keywords">Keywords (one per line or comma-separated)</label>
+        <textarea name="keywords" id="keywords" rows="6" placeholder="nda&#10;non-disclosure&#10;mlčenlivost&#10;confidentiality agreement">{% if edit_cat %}{{ edit_cat.keywords|join('\n') }}{% endif %}</textarea>
+        <p style="font-size: 11px; color: var(--gray-400); margin-top: 2px;">
+          The engine matches these keywords (case-insensitive) in the document text. Add both Czech and English variants.
+        </p>
+      </div>
+      <div style="display: flex; gap: 16px;">
+        <div class="form-group" style="flex: 1;">
+          <label for="weight">Weight (0.0 – 1.0)</label>
+          <input type="number" name="weight" id="weight" step="0.1" min="0" max="2"
+                 value="{{ edit_cat.weight if edit_cat else '1.0' }}">
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label for="author">Your Name</label>
+          <input type="text" name="author" id="author" placeholder="e.g. Pavel" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" name="enabled" {% if not edit_cat or edit_cat.enabled %}checked{% endif %} style="width: auto; margin-right: 6px;">
+          Enabled</label>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="submit" class="btn btn-primary">Save Category</button>
+        {% if edit_cat %}
+        <a href="/admin/categories" class="btn btn-outline">Cancel</a>
+        {% endif %}
+      </div>
+    </form>
+
+    {% if edit_cat %}
+    <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--gray-200);">
+    <form method="POST" action="/admin/categories/delete" onsubmit="return confirm('Delete this category? This cannot be undone.');">
+      <input type="hidden" name="cat_id" value="{{ edit_cat.cat_id }}">
+      <input type="hidden" name="author" value="admin">
+      <button type="submit" class="btn btn-outline" style="color: var(--red); border-color: var(--red);">Delete Category</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
