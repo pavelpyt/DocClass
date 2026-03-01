@@ -17,6 +17,10 @@ UPLOAD → TEXT EXTRACTION → RULE ENGINE (DLP + Classification) → DECISION �
                                                                   ↓
                                                     Auto-classify or Human Review
 ```
+<img width="3440" height="1440" alt="Snímek obrazovky 2026-03-01 v 20 01 30" src="https://github.com/user-attachments/assets/618645a4-1910-466b-8af9-368fc1128973" />
+<img width="3440" height="1440" alt="Snímek obrazovky 2026-03-01 v 20 01 41" src="https://github.com/user-attachments/assets/d6fbca32-f4ed-4305-bf14-2b0d3001ac8a" />
+<img width="3440" height="1440" alt="Snímek obrazovky 2026-03-01 v 20 02 05" src="https://github.com/user-attachments/assets/2c07a9e2-0134-41c5-b399-67e138324949" />
+<img width="3440" height="1440" alt="Snímek obrazovky 2026-03-01 v 20 01 57" src="https://github.com/user-attachments/assets/1d4d680b-db76-45de-a610-b8e8ff0dbe60" />
 
 ## Quick Start
 
